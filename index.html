@@ -195,7 +195,7 @@ var tx=[],goals=[],filter="all",q="",ov="out",type="out",cat="Makan",gic="target
 var now=new Date(),$=function(i){return document.getElementById(i)};
 var ym=function(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")};
 var ymd=function(d){return ym(d)+"-"+String(d.getDate()).padStart(2,"0")};
-var month=ym(now),name="",open=0,openSet=false,hid=false,KH="arus-kas-hide";
+var month=ym(now),name="",open=0,openSet=false,hid=true;
 function rd(k,f){try{return JSON.parse(localStorage.getItem(k)||f)||JSON.parse(f)}catch(e){return JSON.parse(f)}}
 function wr(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 var rp=function(n){return(n<0?"-":"")+"Rp"+Math.abs(Math.round(n)).toLocaleString("id-ID")};
@@ -280,7 +280,7 @@ function openOpen(){$("oAmt").value=open?open.toLocaleString("id-ID"):"";$("oErr
 function saveOpen(v){open=v;openSet=true;try{localStorage.setItem(KO,String(v))}catch(e){}$("dOpen").close();render();buzz();toast("Saldo awal disimpan")}
 $("fOpen").addEventListener("submit",function(e){e.preventDefault();saveOpen(num($("oAmt").value))});
 $("oZero").onclick=function(){saveOpen(0)};
-$("eye").onclick=function(){hid=!hid;try{localStorage.setItem(KH,hid?"1":"0")}catch(e){}render();buzz()};
+$("eye").onclick=function(){hid=!hid;render();buzz()};
 $("mPrev").onclick=function(){month=shift(month,-1);render()};$("mNext").onclick=function(){month=shift(month,1);render()};
 $("q").oninput=function(){q=this.value.trim().toLowerCase();render()};
 $("tundo").onclick=function(){if(undo)undo();undo=null;$("toast").classList.add("hide")};
@@ -300,14 +300,23 @@ document.addEventListener("click",function(e){var b=e.target.closest&&e.target.c
   if(b.id==="reset"){if(b.dataset.arm){var bk=[tx,goals,open,openSet];tx=[];goals=[];open=0;openSet=false;try{localStorage.removeItem(KO)}catch(e){}wr(K,tx);wr(KG,goals);delete b.dataset.arm;b.textContent="Hapus semua data";render();toast("Semua data dihapus",function(){tx=bk[0];goals=bk[1];open=bk[2];openSet=bk[3];try{if(openSet)localStorage.setItem(KO,String(open))}catch(e){}wr(K,tx);wr(KG,goals);render()})}else{b.dataset.arm=1;b.textContent="Ketuk lagi untuk menghapus semua";setTimeout(function(){delete b.dataset.arm;b.textContent="Hapus semua data"},3500)}}
   if(b.id==="demo"){var n=0,td=now.getDate();[["in",8500000,"Gaji","Gaji bulanan",0],["out",1800000,"Tagihan","Kos dan listrik",1],["out",35000,"Makan","Makan siang",1],["out",120000,"Transport","Ojek online",2],["in",750000,"Usaha","Jasa desain",3],["out",420000,"Belanja","Kebutuhan rumah",4],["out",200000,"Hiburan","Nonton dan kopi",5]].forEach(function(r){var d=new Date(now.getFullYear(),now.getMonth(),Math.max(1,td-r[4]));tx.push({id:Date.now()+n++,type:r[0],amount:r[1],cat:r[2],note:r[3],date:ymd(d)})});
     if(!goals.length)goals=[{id:1,icon:"liburan",name:"Liburan ke Bali",target:10000000,saved:6000000},{id:2,icon:"laptop",name:"Beli laptop baru",target:15000000,saved:8400000}];wr(K,tx);wr(KG,goals);render()}});
-try{name=localStorage.getItem(KN)||"";var th=localStorage.getItem(KT)||"auto";hid=localStorage.getItem(KH)==="1";var o0=localStorage.getItem(KO);if(o0!==null){open=+o0||0;openSet=true}}catch(e){var th="auto"}
+try{name=localStorage.getItem(KN)||"";var th=localStorage.getItem(KT)||"auto";var o0=localStorage.getItem(KO);if(o0!==null){open=+o0||0;openSet=true}}catch(e){var th="auto"}
 tx=rd(K,"[]");goals=rd(KG,"[]");
 document.querySelectorAll("[data-i]").forEach(function(e){e.innerHTML=svg(e.dataset.i,22);e.style.display="contents"});
 $("nm").value=name;setTheme(th);render();
 })();
 </script>
 <script>
-if("serviceWorker" in navigator&&location.protocol!=="file:"){window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})})}
+if("serviceWorker" in navigator&&location.protocol!=="file:"){
+  var hadSW=!!navigator.serviceWorker.controller,reloaded=false;
+  navigator.serviceWorker.addEventListener("controllerchange",function(){if(!hadSW||reloaded)return;reloaded=true;location.reload()});
+  window.addEventListener("load",function(){
+    navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(function(reg){
+      reg.update();
+      document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")reg.update()});
+    }).catch(function(){});
+  });
+}
 </script>
 </body>
 </html>
